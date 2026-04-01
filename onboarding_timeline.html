@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onboarding Timeline</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: #1a1a1a;
+  }
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f3;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #6b6b68;
+    --color-text-tertiary: #9b9b97;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --color-border-secondary: rgba(0,0,0,0.25);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a28;
+      --color-text-primary: #f0ede8;
+      --color-text-secondary: #a0a09a;
+      --color-text-tertiary: #6b6b68;
+      --color-border-tertiary: rgba(255,255,255,0.12);
+      --color-border-secondary: rgba(255,255,255,0.25);
+    }
+    body { background: #1e1e1c; color: #f0ede8; }
+  }
+  .container { padding: 1.5rem 1rem 2rem; max-width: 900px; margin: 0 auto; }
+  .phase-track { display: flex; flex-direction: column; gap: 24px; }
+  .phase-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .phase-badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .phase-label { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
+  .progress-bar-wrap { height: 4px; background: var(--color-border-tertiary); border-radius: 4px; margin-bottom: 10px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .steps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+  .step {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-primary);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .step:hover { border-color: var(--color-border-secondary); }
+  .step-icon {
+    width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;
+    border-radius: 50%; border: 1.5px solid; display: flex; align-items: center; justify-content: center;
+  }
+  .step-icon svg { width: 9px; height: 9px; }
+  .step-label { font-size: 13px; color: var(--color-text-primary); line-height: 1.4; }
+  .step.done .step-label { color: var(--color-text-secondary); text-decoration: line-through; }
+  .step.pending .step-icon { border-color: var(--color-border-secondary); }
+  .step.done .step-icon { border-color: transparent; background: #1D9E75; }
+  .step.blocked { opacity: 0.45; cursor: default; }
+  .step.blocked .step-icon { border-color: var(--color-border-tertiary); }
+  .phase-1 .progress-bar-fill { background: #378ADD; }
+  .phase-2 .progress-bar-fill { background: #7F77DD; }
+  .phase-3 .progress-bar-fill { background: #D85A30; }
+  .phase-4 .progress-bar-fill { background: #1D9E75; }
+  .phase-1 .phase-badge { background: #E6F1FB; color: #185FA5; }
+  .phase-2 .phase-badge { background: #EEEDFE; color: #534AB7; }
+  .phase-3 .phase-badge { background: #FAECE7; color: #993C1D; }
+  .phase-4 .phase-badge { background: #E1F5EE; color: #0F6E56; }
+  .summary-bar {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+  .summary-bar .client-name { font-size: 15px; font-weight: 500; color: var(--color-text-primary); flex: 1; }
+  .summary-stat { font-size: 12px; color: var(--color-text-secondary); }
+  .summary-stat strong { color: var(--color-text-primary); font-weight: 500; }
+  .edit-hint { font-size: 11px; color: var(--color-text-tertiary); margin-top: 16px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="summary-bar">
+    <span class="client-name" id="client-name">Cliente</span>
+    <span class="summary-stat"><strong id="total-done">0</strong> / <span id="total-all">0</span> concluídos</span>
+  </div>
+  <div class="phase-track" id="phase-track"></div>
+  <p class="edit-hint">Clique em um item para marcar como concluído ou pendente</p>
+</div>
+
+<script>
+const phases = [
+  {
+    id: 1, label: "Onboarding",
+    steps: [
+      { text: "Contrato assinado", done: true },
+      { text: "Email bastão (Comercial → CS)", done: true },
+      { text: "Kick-off realizado", done: true },
+      { text: "Mapeamento da árvore de contatos", done: false },
+      { text: "Workspace criado e liberado", done: true },
+      { text: "Treinamento realizado", done: false },
+      { text: "Hands-On realizado", done: false },
+      { text: "Materiais compartilhados", done: false },
+    ]
+  },
+  {
+    id: 2, label: "Adoção",
+    steps: [
+      { text: "Check-in 7 dias", done: false },
+      { text: "Check-in 30 dias", done: false },
+      { text: "Champions identificados", done: false },
+      { text: "Análise de adoção por departamento", done: false },
+      { text: "Check-in 60 dias", done: false },
+      { text: "Check-in 90 dias", done: false },
+      { text: "Pesquisa de satisfação enviada", done: false },
+    ]
+  },
+  {
+    id: 3, label: "Expansão",
+    steps: [
+      { text: "Reunião de oportunidades", done: false },
+      { text: "QBR realizado", done: false },
+      { text: "Proposta elaborada", done: false },
+      { text: "Contrato de expansão assinado", done: false },
+    ]
+  },
+  {
+    id: 4, label: "Renovação",
+    steps: [
+      { text: "Reunião de pré-renovação", done: false },
+      { text: "Apresentação de ROI", done: false },
+      { text: "Proposta enviada", done: false },
+      { text: "Contrato renovado", done: false },
+    ]
+  }
+];
+
+function isPhaseUnlocked(phaseIndex) {
+  if (phaseIndex === 0) return true;
+  return phases[phaseIndex - 1].steps.every(s => s.done);
+}
+
+function calcProgress(steps) {
+  return Math.round((steps.filter(s => s.done).length / steps.length) * 100);
+}
+
+function totalStats() {
+  const all = phases.flatMap(p => p.steps);
+  return { done: all.filter(s => s.done).length, total: all.length };
+}
+
+function render() {
+  const track = document.getElementById('phase-track');
+  track.innerHTML = '';
+  const stats = totalStats();
+  document.getElementById('total-done').textContent = stats.done;
+  document.getElementById('total-all').textContent = stats.total;
+
+  phases.forEach((phase, pi) => {
+    const unlocked = isPhaseUnlocked(pi);
+    const prog = calcProgress(phase.steps);
+
+    const block = document.createElement('div');
+    block.className = `phase-block phase-${phase.id}`;
+
+    const header = document.createElement('div');
+    header.className = 'phase-header';
+    header.innerHTML = `
+      <span class="phase-badge">Fase ${phase.id}</span>
+      <span class="phase-label">${phase.label}</span>
+      <span style="margin-left: auto; font-size: 12px; color: var(--color-text-tertiary);">${prog}%</span>
+    `;
+
+    const progressWrap = document.createElement('div');
+    progressWrap.className = 'progress-bar-wrap';
+    const fill = document.createElement('div');
+    fill.className = 'progress-bar-fill';
+    fill.style.width = unlocked ? prog + '%' : '0%';
+    progressWrap.appendChild(fill);
+
+    const grid = document.createElement('div');
+    grid.className = 'steps-grid';
+
+    phase.steps.forEach((step, si) => {
+      const el = document.createElement('div');
+      const blocked = !unlocked;
+      el.className = `step ${step.done ? 'done' : blocked ? 'blocked' : 'pending'}`;
+
+      const icon = document.createElement('div');
+      icon.className = 'step-icon';
+      icon.innerHTML = step.done
+        ? `<svg viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        : '';
+
+      const label = document.createElement('span');
+      label.className = 'step-label';
+      label.textContent = step.text;
+
+      el.appendChild(icon);
+      el.appendChild(label);
+
+      if (!blocked) {
+        el.addEventListener('click', () => {
+          phase.steps[si].done = !phase.steps[si].done;
+          render();
+        });
+      }
+
+      grid.appendChild(el);
+    });
+
+    block.appendChild(header);
+    block.appendChild(progressWrap);
+    block.appendChild(grid);
+    track.appendChild(block);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
